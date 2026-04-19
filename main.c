@@ -1,10 +1,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-#include <locale.h>
 
 #define MUSICAL_NOTES_SIZE 8
 #define MUSICS_LENGTH 2
+#define MAX_USERNAME_LENGTH 100
 
 const char MUSICAL_NOTES[MUSICAL_NOTES_SIZE] = { 'A', 'B', 'C', 'D', 'E', 'F', 'E', 'P' };
 
@@ -24,9 +24,9 @@ typedef struct {
 	Song* songs;
 } Music;
 
-void create_melody(char song[]);
-void add_song(Music** music);
-void delete_song();
+void create_melody(char song[MUSICAL_NOTES_SIZE]);
+void add_song(Music* music, int music_index);
+void delete_song(Music* music, int music_index);
 void create_music(Music** music);
 void create_musics(Music*** musics);
 void delete_music(Music** music);
@@ -36,19 +36,55 @@ void play_musics(Music*** musics);
 
 int main() {
 	srand(time(NULL));
-	setlocale(LC_ALL, "Polish");
 
-	Music** musics;
-	int option;
-	enum Menu menu;
-
+	Music** musics = NULL;
 	create_musics(&musics);
-	play_musics(&musics);
-	
-	int random_music = rand() % 2;
-	add_song(musics[random_music]);
 
-	delete_musics(&musics);
+	int option = 0, random_music = 0;
+	char username[MAX_USERNAME_LENGTH];
+
+	printf("Enter your name... ");
+	if (scanf_s("%s", username, (unsigned)_countof(username)) != 1) {
+		return EXIT_FAILURE;
+	}
+	
+	system("cls");
+
+	printf("Hi %s!\n", username);
+
+	do {
+		puts("=== MENU ===");
+		puts("1. Play");
+		puts("2. Add song");
+		puts("3. Delete song");
+		puts("4. Logout");
+		printf("Choose your option: ");
+		scanf_s("%d", &option);
+
+		switch (option) {
+			case PLAY: {
+				play_musics(&musics);
+				break;
+			}
+			case ADD_BEAT: {
+				random_music = rand() % 2;
+				add_song(musics[random_music], random_music + 1);
+				break;
+			}
+			case DELETE_BEAT: {
+				random_music = rand() % 2;
+				delete_song(musics[random_music], random_music + 1);
+				break;
+			}
+			case LOGOUT: {
+				exit(0);
+				break;
+			}
+		}
+
+		system("pause");
+		system("cls");
+	} while (option != 4);
 
 	return EXIT_SUCCESS;
 }
@@ -143,8 +179,10 @@ void delete_musics(Music*** musics) {
 	*musics = NULL;
 }
 
-void add_song(Music* music) {
+void add_song(Music* music, int music_index) {
 	if (music == NULL) return;
+
+	printf("\nAdding row %d for music %d ...\n\n", music->songs_count + 1, music_index);
 
 	Song* temp = (Song*)realloc(music->songs, sizeof(Song) * (music->songs_count + 1));
 
@@ -156,4 +194,25 @@ void add_song(Music* music) {
 	music->songs = temp;
 	create_melody(music->songs[music->songs_count].song);
 	music->songs_count += 1;
+}
+
+void delete_song(Music* music, int music_index) {
+	if (music == NULL || music->songs_count == 0) return;
+
+	int random_song_index = rand() % music->songs_count;
+
+	printf("\nDeleting row %d from music %d ...\n\n", random_song_index + 1, music_index);
+
+	for (int i = random_song_index + 1; i < music->songs_count; i++) {
+		music->songs[i - 1] = music->songs[i];
+	}
+
+	Song* temp = (Song*)realloc(music->songs, sizeof(Song) * music->songs_count);
+	if (temp == NULL) {
+		printf("Delete new song is not set succesful. Try again later...");
+		return;
+	}
+
+	music->songs = temp;
+	music->songs_count--;
 }
